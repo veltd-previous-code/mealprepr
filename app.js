@@ -429,8 +429,8 @@
     '<div class="foot tight"><button class="primary big" data-a="newRecipe">Add a recipe</button>' +
     '<div class="duo">' + findButton('data-a="go" data-v="finder"', 'Recipe wizard', 'Automated recipe finder', finder.found) +
     findButton('data-a="surprise"', 'Surprise me', 'Instant recipe ideas', surprise.found) + '</div>' +
-    '<div class="trio"><button data-a="openShare"' + (db.recipes.length ? '' : ' disabled') + '>Share</button><button data-a="importFile">Import</button>' +
-    '<button data-a="leftovers">' + Art.drumstick + 'Leftovers</button></div></div>' + nav('recipes');
+    '<div class="trio"><button data-a="leftovers">' + Art.drumstick + 'Leftovers</button>' +
+    '<button data-a="openShare"' + (db.recipes.length ? '' : ' disabled') + '>Share</button><button data-a="importFile">Import</button></div></div>' + nav('recipes');
 
   screens.share = () => {
     const n = db.recipes.filter((r) => picked.has(r.id)).length;

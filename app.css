@@ -171,8 +171,8 @@ label.row select { flex: 1; min-width: 0; min-height: 46px; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .duo .option { padding: 8px 6px; line-height: 1.25; }
 .duo .option small { font-size: 12px; }
-/* Share, Import and Leftovers share a row */
-.trio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(max-content, 1.45fr); gap: 8px; }
+/* Leftovers, Share and Import share a row */
+.trio { display: grid; grid-template-columns: minmax(max-content, 1.45fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .trio button { padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .drumstick { width: 28px; height: 28px; flex-shrink: 0; }
 /* Leftovers */
