@@ -1,0 +1,66 @@
+/* PDF layout, used by the printed page and by the in-app preview. Everything is half an A4 page wide,
+   two halves to a page, in the same type sizes whether it is a recipe, the menu or the shopping list. */
+@font-face { font-family: 'Lora'; src: url('fonts/Lora.ttf'); font-weight: 400 700; }
+@font-face { font-family: 'Nunito'; src: url('fonts/Nunito.woff2'); font-weight: 400 700; }
+@page { size: A4; margin: 0; }
+@media print {
+  html, body { margin: 0; padding: 0; }
+}
+.book { width: 210mm; font-family: Nunito, sans-serif; line-height: 1.3; color: #1A1A1A; text-align: left; overflow-wrap: anywhere; }
+.book .a4 { box-sizing: border-box; padding-top: 8mm; background: #fff; }
+@media screen { .book .a4 { min-height: 297mm; margin-bottom: 8mm; } }
+@media print {
+  .book { width: 100%; }
+  .book .a4 { break-after: page; }
+  .book .a4:last-child { break-after: auto; }
+}
+.book .cols { display: flex; min-height: 272mm; }
+.book .col { box-sizing: border-box; width: 50%; min-width: 0; }
+.book .col + .col { border-left: .2mm dashed #BBBBBB; }
+.book .recipe { display: flow-root; width: 91mm; max-width: calc(100% - 8mm); margin: 0 auto; }
+.book .recipe + .recipe { border-top: .2mm dashed #BBBBBB; margin-top: 3mm; padding-top: 3mm; }
+.book h2 { font-family: Lora, serif; font-size: 14pt; line-height: 1.2; margin: 0 0 .5mm; }
+.book h3 { font-family: Lora, serif; font-size: 10.5pt; margin: 2.5mm 0 .5mm; }
+.book .sub { font-size: 8pt; color: #55604F; margin: 0; }
+.book .note { margin-top: 1mm; }
+.book .line { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; padding: .5mm 0; border-bottom: .15mm solid #DDDDDD; font-size: 9.5pt; }
+.book .line span:first-child { flex: 1; min-width: 0; }
+.book .line span:last-child { max-width: 45%; text-align: right; }
+.book ol { margin: 0; padding-left: 5mm; font-size: 9.5pt; line-height: 1.3; }
+.book li { margin: 0 0 .8mm; }
+.book .tight h2 { font-size: 12.5pt; }
+.book .tight h3 { font-size: 9.5pt; margin-top: 2mm; }
+.book .tight .line, .book .tight ol { font-size: 8.6pt; line-height: 1.25; }
+.book .tight .line { padding: .3mm 0; }
+.book .tighter h2 { font-size: 11.5pt; }
+.book .tighter h3 { font-size: 8.8pt; margin-top: 1.5mm; }
+.book .tighter .line, .book .tighter ol { font-size: 7.8pt; line-height: 1.2; }
+.book .tighter .line { padding: .15mm 0; }
+.book .tighter li { margin-bottom: .4mm; }
+/* the recipe card; names start with pc- so the app's own styles never reach them */
+.book .carded, .book .carded * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.book .pc { box-sizing: border-box; border: .4mm solid #CDBBA2; border-radius: 3.7mm; overflow: hidden; background: #fff; }
+.book .pc-pic { background: #FFF3E0; overflow: hidden; }
+.book .pc-pic img { display: block; width: 100%; height: 100%; }
+.book .pc-pic img.fill { object-fit: cover; }
+.book .pc-pic img.whole { object-fit: contain; }
+.book .pc-pad { display: flow-root; padding: 3mm 4mm 3.5mm; }
+.book .pc-chips { display: flex; flex-wrap: wrap; gap: 1.6mm; margin-bottom: 1.8mm; font-size: 8pt; font-weight: 700; }
+.book .pc-chips span { border: .3mm solid #2D3B33; border-radius: 3mm; padding: 0 2.6mm; color: #2D3B33; }
+.book .pc-chips .pc-type { background: #2D3B33; color: #FFF9EF; }
+.book .pc-box { display: flow-root; background: #FFF3E0; border-radius: 2.6mm; padding: 2mm 3mm 1.5mm; margin-top: 2.5mm; }
+.book .pc-box h3:first-child { margin-top: 0; }
+.book .pc-box .line { border-bottom: .3mm dotted #CDBBA2; }
+.book .pc-box .line:last-child { border-bottom: 0; }
+.book .pc-step { display: flex; align-items: flex-start; gap: 2.4mm; margin-top: 1.8mm; font-size: 9.5pt; line-height: 1.3; }
+.book .pc-step span:last-child { flex: 1; min-width: 0; }
+.book .pc-num { flex: none; min-width: 4.8mm; height: 4.8mm; border-radius: 2.4mm; background: #B23A28; color: #fff; font-size: 8pt; font-weight: 700; line-height: 4.8mm; text-align: center; }
+.book .tight .pc-step { font-size: 8.6pt; line-height: 1.25; margin-top: 1.2mm; }
+.book .tighter .pc-pad { padding: 2mm 3mm 2.5mm; }
+.book .tighter .pc-chips { margin-bottom: 1mm; font-size: 7.4pt; }
+.book .tighter .pc-box { margin-top: 1.5mm; padding: 1.5mm 2.5mm 1mm; }
+.book .tighter .pc-step { font-size: 7.8pt; line-height: 1.2; margin-top: .8mm; }
+.book .tighter .pc-num { min-width: 4mm; height: 4mm; border-radius: 2mm; font-size: 7pt; line-height: 4mm; }
+/* the shopping list and the menu */
+.book .list { display: flow-root; width: 91mm; max-width: calc(100% - 8mm); margin: 0 auto; }
+.book .list h3:first-child { margin-top: 1mm; }

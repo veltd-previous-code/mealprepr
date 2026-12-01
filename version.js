@@ -1,0 +1,1 @@
+window.MEALPREPR_VERSION = "1.6";

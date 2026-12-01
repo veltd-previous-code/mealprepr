@@ -1,0 +1,18 @@
+/* Browser version only: room for the iPhone's rounded corners and home bar, and a few touch manners. */
+nav { height: calc(68px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+.foot:last-child { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.head { padding-top: calc(24px + env(safe-area-inset-top)); }
+:root[data-theme="prepr"] .head { padding-top: calc(36px + env(safe-area-inset-top)); }
+#sheet { padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
+#toast { top: calc(12px + env(safe-area-inset-top)); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, .check, .pick { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.welcome { padding: calc(32px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); gap: 12px; }
+.welcome li { margin-bottom: 10px; }
+.welcome ol { margin: 0; padding-left: 20px; }
+.webpanel { position: fixed; inset: 0; z-index: 8; background: var(--scrim); display: flex; flex-direction: column; justify-content: flex-end;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
+.webpanel .card { max-height: 100%; overflow: auto; }
+.webpanel .card > * { flex-shrink: 0; }
+.webpanel p { margin: 0; }
+.webpanel textarea { width: 100%; box-sizing: border-box; }
