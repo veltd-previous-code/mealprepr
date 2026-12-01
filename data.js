@@ -69,7 +69,7 @@
         }
       }
       if (data === null) {
-        throw new Problem(shared ? 'Those are shared recipes. Use Import recipes on the Recipes screen.' : 'That file is not a MealPrepr backup.');
+        throw new Problem(shared ? 'Those are shared recipes. Use Import on the Recipes screen.' : 'That file is not a MealPrepr backup.');
       }
       if (!Array.isArray(data.recipes) || !data.recipes.every((r) => isObject(r) && typeof r.id === 'string' && r.id)) throw new Problem(broken);
       return { recipes: data.recipes, state: isObject(data.state) ? data.state : null, photos };

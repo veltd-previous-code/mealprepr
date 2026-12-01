@@ -7,7 +7,7 @@
   const Data = root.Data;
   const NAME = 'mealprepr';
   const STORES = { recipe: 'id', state: 'key', photo: 'name', meta: 'key' };
-  const NOT_BACKED = ['draft', 'finder', 'surprise', 'web']; // half-done work
+  const NOT_BACKED = ['draft', 'finder', 'surprise', 'web', 'leftovers']; // half-done work
   const LONGEST = 1600;
   const WEEK = 7 * 24 * 3600 * 1000;
 
@@ -303,7 +303,7 @@
   async function share(ids) {
     try {
       const zip = await Data.writeShared(allRecipes(), ids, photo, new Date());
-      offer('Your recipe file is ready', 'Send it by Messages, Mail or AirDrop. It opens in MealPrepr on iPhone and Android with “Import recipes”.',
+      offer('Your recipe file is ready', 'Send it by Messages, Mail or AirDrop. It opens in MealPrepr on iPhone and Android with “Import”.',
         new File([zip], Data.RECIPES_NAME, { type: 'application/zip' }));
     } catch (e) {
       say('Could not make the recipe file.');

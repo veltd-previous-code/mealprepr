@@ -171,6 +171,19 @@ label.row select { flex: 1; min-width: 0; min-height: 46px; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .duo .option { padding: 8px 6px; line-height: 1.25; }
 .duo .option small { font-size: 12px; }
+/* Share, Import and Leftovers share a row */
+.trio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(max-content, 1.45fr); gap: 8px; }
+.trio button { padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.wing { width: 28px; height: 28px; flex-shrink: 0; }
+/* Leftovers */
+#sheet.ask.top { justify-content: flex-start; }
+#sheet textarea { width: 100%; box-sizing: border-box; min-height: 96px; }
+.row.amount { justify-content: center; }
+.check.wide.keeper strong { font-size: 17px; overflow-wrap: anywhere; }
+.found .extras h3 { margin-top: 0; }
+.found .extras .line span { min-width: 0; overflow-wrap: anywhere; }
+.found .extras .line span:last-child { flex-shrink: 0; max-width: 45%; text-align: right; }
+.found .extras .line:last-child { border-bottom: 0; }
 /* Surprise me, and the menu pictures */
 .art { border: 1.5px solid var(--card-edge); border-radius: 14px; overflow: hidden; }
 .art svg { display: block; width: 100%; height: auto; }
