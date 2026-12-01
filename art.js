@@ -149,8 +149,8 @@
     return '<svg width="68" height="68" viewBox="0 0 64 64" aria-hidden="true">' + (set[cat] || set.Dinner) + '</svg>';
   };
   const mic = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#17130A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  // the Leftovers button: a chicken wing
-  const wing = '<svg class="wing" viewBox="0 0 32 32" aria-hidden="true"><path fill="#FFF6E0" stroke="#2B1B12" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="M9.5 17.2 6.2 16.4C6.4 14.6 5 13.4 3.6 13.9 1.9 14.5 1.7 16.7 3.2 17.6 1.9 18.8 2.3 21 4.1 21.3 5.7 21.6 6.8 20.4 6.7 19.2L9.8 20.8Z"/><path fill="#E8933A" stroke="#2B1B12" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="M8.4 16.8C11.5 13.9 15.3 14.6 17.6 15.2 19.1 15.5 19.8 14.6 19.5 13.1 18.9 10.2 17 8.6 12.6 4.2 16.8 3.4 19.3 2.2 22.6 3.1 27 4.4 29.6 9.2 29.5 15.4 29.4 23.2 25.6 28.3 20 28.5 14.6 28.7 9.4 25.2 8.2 20.6 7.8 19 7.8 17.6 8.4 16.8Z"/><path fill="none" stroke="#2B1B12" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="M19.5 15c2.2 1.4 3.9 3.4 4.3 5.8M19.3 7.6c2 .2 3.6 1 4.8 2.4"/><path fill="#F6C163" d="M11.2 19.8c1-2.1 3.2-3.1 5.8-2.8-1.6 1.1-3.2 2.4-4.2 4.1-1 .4-1.9-.3-1.6-1.3Z"/></svg>';
+  // the Leftovers button: a chicken drumstick
+  const drumstick = '<svg class="drumstick" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(45 16 16) translate(0 -.4)"><path fill="#FFF6E0" stroke="#2B1B12" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="M13.4 17V25C11.4 23.9 9 25.3 9.1 27.6 9.2 29.6 11.2 30.8 13.2 30.1 13.3 31.6 14.5 32.6 16 32.6 17.5 32.6 18.7 31.6 18.8 30.1 20.8 30.8 22.8 29.6 22.9 27.6 23 25.3 20.6 23.9 18.6 25V17Z"/><path fill="#E8933A" stroke="#2B1B12" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="M16 .4C22.4 .4 26 4.7 26 9.5 26 13.8 22.8 15.2 20.4 17.1 18.9 18.3 18.6 19.9 16 19.9 13.4 19.9 13.1 18.3 11.6 17.1 9.2 15.2 6 13.8 6 9.5 6 4.7 9.6 .4 16 .4Z"/><path fill="none" stroke="#F6C163" stroke-width="2.6" stroke-linecap="round" d="M10 9.7C10 6.6 12.1 4.3 15.2 3.8"/></g></svg>';
 
-  root.Art = { THEMES, themeId, scene, icon, mic, wing };
+  root.Art = { THEMES, themeId, scene, icon, mic, drumstick };
 })(this);

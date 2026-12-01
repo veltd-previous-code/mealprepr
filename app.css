@@ -174,7 +174,7 @@ label.row select { flex: 1; min-width: 0; min-height: 46px; }
 /* Share, Import and Leftovers share a row */
 .trio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(max-content, 1.45fr); gap: 8px; }
 .trio button { padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.wing { width: 28px; height: 28px; flex-shrink: 0; }
+.drumstick { width: 28px; height: 28px; flex-shrink: 0; }
 /* Leftovers */
 #sheet.ask.top { justify-content: flex-start; }
 #sheet textarea { width: 100%; box-sizing: border-box; min-height: 96px; }

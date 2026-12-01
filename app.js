@@ -430,7 +430,7 @@
     '<div class="duo">' + findButton('data-a="go" data-v="finder"', 'Recipe wizard', 'Automated recipe finder', finder.found) +
     findButton('data-a="surprise"', 'Surprise me', 'Instant recipe ideas', surprise.found) + '</div>' +
     '<div class="trio"><button data-a="openShare"' + (db.recipes.length ? '' : ' disabled') + '>Share</button><button data-a="importFile">Import</button>' +
-    '<button data-a="leftovers">' + Art.wing + 'Leftovers</button></div></div>' + nav('recipes');
+    '<button data-a="leftovers">' + Art.drumstick + 'Leftovers</button></div></div>' + nav('recipes');
 
   screens.share = () => {
     const n = db.recipes.filter((r) => picked.has(r.id)).length;
@@ -441,7 +441,7 @@
       '</div><div class="foot"><button class="primary big" data-a="sendShare"' + (n ? '' : ' disabled') + '>' + (n ? 'Share ' + n + (n === 1 ? ' recipe' : ' recipes') : 'Share recipes') + '</button></div>' + nav('recipes');
   };
 
-  // ---------- dietary needs: ticked in either finder, and kept for both until unticked ----------
+  // ---------- dietary needs: ticked in either finder or Leftovers, and kept for all until unticked ----------
   const dietNow = () => L.cleanDiet(settings.diet);
   const dietChoices = () => '<div class="diet" role="group" aria-label="Dietary needs"><strong>Dietary needs</strong><div class="ticks">' + L.DIETS.map((d) => {
     const on = dietNow().indexOf(d.id) >= 0;
@@ -642,20 +642,19 @@
     const y = card ? card.scrollTop : 0;
     leftovers.open = true;
     keepLeftovers();
-    const diet = leftovers.asked ? leftovers.asked.diet : dietNow();
-    const dietLine = L.cleanDiet(diet).length ? '<p class="muted">Keeping to your dietary needs: ' + dietNames(diet) + '. Change them in Recipe wizard.</p>' : '';
     let body;
     if (leftovers.asked) {
       const max = leftovers.asked.max;
       body = '<ol><li>In Claude, turn on web search so sources can be checked.</li><li>Copy Claude’s reply.</li><li>Come back and tap Paste reply.</li></ol>' +
-        '<p class="muted">Asked for recipes needing ' + (max ? 'up to ' + max + ' extra ' + (max === 1 ? 'ingredient' : 'ingredients') : 'no extra ingredients') + '.</p>' + dietLine +
+        '<p class="muted">Asked for recipes needing ' + (max ? 'up to ' + max + ' extra ' + (max === 1 ? 'ingredient' : 'ingredients') : 'no extra ingredients') + '.' +
+        (L.cleanDiet(leftovers.asked.diet).length ? ' ' + dietNames(leftovers.asked.diet) + '.' : '') + '</p>' +
         '<button class="primary big" data-a="pasteLeftovers">Paste reply</button><button data-a="sendLeftovers">Send to Claude again</button><button data-a="leftoverChange">Change choices</button>';
     } else {
       body = '<p>Tell me about some ingredients you have left over and I’ll try to find a recipe for you.</p>' +
         (leftovers.none ? '<div class="flag" role="alert">No recipe found. ' + (leftovers.max < L.MOST_EXTRAS ? 'Try increasing the number of extra ingredients to buy.' : 'Try adding more of your leftover ingredients.') + '</div>' : '') +
         '<label for="have">Your leftover ingredients</label><textarea id="have" data-f="have" maxlength="1000" placeholder="Cooked chicken, half a pumpkin, cream">' + esc(leftovers.text) + '</textarea>' +
         '<div><strong>Number of extra ingredients to buy</strong><p class="muted">Set the maximum number of extra ingredients needed for a recipe suggestion. Pantry staples aren’t counted.</p></div>' +
-        '<div class="row amount">' + stepper(leftovers.max, 'leftoverMax', 'extra ingredients', undefined, 0, L.MOST_EXTRAS) + '</div>' + dietLine +
+        '<div class="row amount">' + stepper(leftovers.max, 'leftoverMax', 'extra ingredients', undefined, 0, L.MOST_EXTRAS) + '</div>' + dietChoices() +
         '<button class="primary big find" data-a="sendLeftovers"' + (leftovers.text.trim() ? '' : ' disabled') + '>Find me a recipe</button>';
     }
     sheetCard(sheetHead('Leftovers') + body);
@@ -1047,7 +1046,9 @@
       const now = dietNow();
       settings.diet = L.cleanDiet(now.indexOf(id) >= 0 ? now.filter((x) => x !== id) : now.concat(id));
       keep('settings', settings);
-      if (surpriseSheet) showSurprise(); else redraw();
+      if (surpriseSheet) showSurprise();
+      else if (leftoverSheet) { leftovers.none = false; showLeftovers(); }
+      else redraw();
     },
     openLink: (url) => A.openLink(url),
     firstTheme: (id) => { settings.theme = id; keep('settings', settings); applyTheme(); render(); askTheme(); },
