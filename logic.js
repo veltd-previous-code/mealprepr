@@ -264,19 +264,52 @@
     return parts.length > 0 && parts.every((p) => ingredientForms(p).some((f) => list.some((s) => alike(f, s))));
   }
 
+  // Which shopping list lines are the same thing. "Salad mix" and "mixed salad", "scallions" and "spring onions",
+  // "brown onion" and "onion", "chopped fresh coriander" and "coriander leaves" all come out as one line.
+  // Only used to group lines; nothing is stored under it, so older lists and exports are unaffected.
+  const GROUP_SAME = [
+    [/\b(?:green onion|scallion|spring onion)s?\b/g, 'spring onion'],
+    [/\b(?:green |red |yellow |orange )?bell pepper/g, (m) => m.replace('bell pepper', 'capsicum')],
+    [/\b(?:cilantro|coriander)\b/g, 'coriander'],
+    [/\b(coriander|basil|mint|parsley|sage|dill|chive|thyme|rosemary)s?\s+(?:leaf|leaves|sprigs?)\b/g, '$1'],
+    [/\b(?:corn ?starch|corn flour)\b/g, 'cornflour'],
+    [/\b(?:garbanzo|chick) ?beans?\b/g, 'chickpea'],
+    [/\b(?:arugula|rocket)\b/g, 'rocket'],
+    [/\b(?:ground|minced|mince) (beef|chicken|pork|lamb|turkey)\b|\b(beef|chicken|pork|lamb|turkey) (?:mince|minced)\b/g, (m, a, b) => (a || b) + ' mince'],
+    [/\b(?:brown|yellow|white|golden|cooking) onion/g, 'onion'],
+    [/\b(garlic) (?:cloves?|bulbs?|heads?)\b|\b(?:cloves?|bulbs?|heads?) of (garlic)\b/g, 'garlic'],
+    [/\b(?:(?:mixed|baby|garden|green)\s+)?salad(?:\s+(?:mix|leaves|leaf|greens|blend))?\b|\b(?:mixed|baby|garden)\s+(?:leaves|greens)\b/g, 'salad'],
+    [/\b(?:bunch|bag|packet|punnet|box|head) of\b/g, '']
+  ];
+  const GROUP_DROP = new Set(('fresh freshly chopped diced sliced minced grated shredded finely roughly thinly coarsely large small medium big ripe raw organic mixed mix ' +
+    'extra virgin canned tinned can tin boneless skinless fillet fillets free range freerange packed good quality of the a').split(' '));
+  function groupKey(name) {
+    let n = respell(plainText(name));
+    GROUP_SAME.forEach((x) => { n = n.replace(x[0], x[1]); });
+    const words = n.split(/[^a-z0-9à-ÿ]+/).filter(Boolean).map(singular).map((w) => SAME_WORD[w] || w);
+    const kept = words.filter((w) => !GROUP_DROP.has(w));
+    const list = (kept.length ? kept : words).filter((w, i, a) => a.indexOf(w) === i).sort();
+    return list.join(' ');
+  }
+  const SAME_WORD = { courgette: 'zucchini', aubergine: 'eggplant', yogurt: 'yoghurt', shrimp: 'prawn', spud: 'potato', chook: 'chicken' };
+
   // slots: [{cat,id,serves}] (serves falls back to household), recipes: [...], returns [{key,name,qty,aisle,staple}]
   function shoppingItems(slots, recipes, household, staples) {
     const byId = {};
     recipes.forEach((r) => { byId[r.id] = r; });
     const items = {};
+    const groups = {};
     slots.forEach((slot) => {
       const r = byId[slot.id];
       if (!r || r.category === 'Cocktails') return;
       const people = slot.serves > 0 ? slot.serves : household;
       const scale = people / (r.serves > 0 ? r.serves : household);
       r.ingredients.forEach((ing) => {
-        const key = itemKey(ing.name);
-        if (!key) return;
+        const own = itemKey(ing.name);
+        if (!own) return;
+        const group = groupKey(ing.name) || own;
+        // a line keeps the key it has always had (ticks and "check you have" marks are stored under it); lines that merge share the first one's
+        const key = (groups[group] || (groups[group] = own));
         const it = items[key] || (items[key] = { key, name: norm(ing.name), aisle: ing.aisle || guessAisle(ing.name), amounts: {}, loose: false });
         if (ing.qty === null || ing.qty === undefined) { it.loose = true; return; }
         const base = TO_BASE[ing.unit];
@@ -1185,7 +1218,7 @@
     return MAINS.filter((m) => names.some((n) => m[1].test(n))).map((m) => m[0]);
   }
 
-  const api = { oneDrink, checkPrompt, parseCheck, compareCheck, plannable, webAddress, webPrompt, parseWeb, DIETS, cleanDiet, dietProblems, sourceParts, MAIN_NAMES: MAINS.map((m) => m[0]), mainsOf, ingredientCount, mealNames, leftoversPrompt, extrasNeeded, parseLeftovers, leftoverIdeas, MOST_LEFTOVERS, MOST_EXTRAS, finderPrompt, surprisePrompt, newIdeas, IDEAS, MOST_TYPES, parseFound, unanswered, nameFound, CATS, PLAN_CATS, AISLES, DEFAULT_STAPLES, norm, itemKey, guessAisle, parseIngredient, formatIngredient, formatQty, scaleQty, buildPrompt, parseReply, isStaple, shoppingItems, toBuy, pdfGroups, nameKey, applyEdit, cleanShared, sameRecipe, freeName, planImport, replacements, nameClashes, badNames, shuffle, makeSlots, fillSlots, packColumns, candidates };
+  const api = { oneDrink, checkPrompt, parseCheck, compareCheck, plannable, webAddress, webPrompt, parseWeb, DIETS, cleanDiet, dietProblems, sourceParts, MAIN_NAMES: MAINS.map((m) => m[0]), mainsOf, ingredientCount, mealNames, leftoversPrompt, extrasNeeded, parseLeftovers, leftoverIdeas, MOST_LEFTOVERS, MOST_EXTRAS, finderPrompt, surprisePrompt, newIdeas, IDEAS, MOST_TYPES, parseFound, unanswered, nameFound, CATS, PLAN_CATS, AISLES, DEFAULT_STAPLES, norm, itemKey, groupKey, guessAisle, parseIngredient, formatIngredient, formatQty, scaleQty, buildPrompt, parseReply, isStaple, shoppingItems, toBuy, pdfGroups, nameKey, applyEdit, cleanShared, sameRecipe, freeName, planImport, replacements, nameClashes, badNames, shuffle, makeSlots, fillSlots, packColumns, candidates };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Logic = api;
 })(this);
