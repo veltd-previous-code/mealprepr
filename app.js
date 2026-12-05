@@ -28,7 +28,7 @@
   const noFinder = () => ({ open: false, text: '', asked: [], limit: 0, diet: [], found: null, unreadable: 0 });
   const keepFinder = () => keep('finder', finder);
   let surprise; // Surprise me: the choices, and ideas waiting to be added
-  const noSurprise = () => ({ open: false, types: ['Dinner'], limitOn: true, limit: 10, asked: null, found: null, unreadable: 0, known: 0, other: 0 });
+  const noSurprise = () => ({ open: false, types: ['Dinner'], limitOn: true, limit: 10, asked: null, found: null, unreadable: 0, known: 0, other: 0, tooMany: 0 });
   const keepSurprise = () => keep('surprise', surprise);
   let surpriseSheet = false; // the pop-up on screen is Surprise me's
   let leftovers; // what is left over, what was asked, and recipes waiting to be ticked
@@ -667,6 +667,7 @@
     return '<div class="head"><div class="row between"><button class="link" data-a="leaveSurprise">Close</button><button class="link strong" data-a="surpriseAgain">Start over</button></div><h1>Surprise me</h1><p class="muted">Delete any you don’t want.</p></div><div class="scroll">' + dietNote(surprise.asked && surprise.asked.diet) +
       (surprise.known ? '<p class="muted">Left out ' + surprise.known + ' you already have.</p>' : '') +
       (surprise.other ? '<p class="muted">Left out ' + surprise.other + ' of a meal type you did not choose.</p>' : '') +
+      (surprise.tooMany ? '<p class="muted">Left out ' + surprise.tooMany + ' that used more than ' + surprise.asked.limit + ' ingredients.</p>' : '') +
       (surprise.unreadable ? '<p class="muted">Part of the reply could not be read.</p>' : '') + (leftOut && !found.length ? '<p class="muted">Tap Start over to ask again.</p>' : '') + groups + '</div>' +
       '<div class="foot"><button class="primary big" data-a="addIdeas"' + (kept.length ? '' : ' disabled') + '>Add recipes</button></div>' + nav('recipes');
   };
@@ -1282,7 +1283,7 @@
       try {
         const got = L.parseFound(text);
         const fresh = L.newIdeas(got.found, surprise.asked.types, db.recipes, surprise.asked.limit, surprise.asked.diet);
-        Object.assign(surprise, { found: fresh.ideas, known: fresh.known, other: fresh.other, unreadable: got.unreadable, partSaved: false });
+        Object.assign(surprise, { found: fresh.ideas, known: fresh.known, other: fresh.other, tooMany: fresh.tooMany || 0, unreadable: got.unreadable, partSaved: false });
         keepSurprise();
         go('surprise');
       } catch (e) { toast(e.message); }

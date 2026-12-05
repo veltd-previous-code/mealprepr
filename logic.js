@@ -754,7 +754,12 @@
 
   // ---------- recipes found by Claude ----------
   // Different things on the ingredient list: water does not count, nor does listing something twice.
-  const ingredientCount = (r) => new Set(r.ingredients.map((i) => itemKey(i.name)).filter((k) => k && !WATER.test(k))).size;
+  // "salt and pepper" on one line is two ingredients: a list cannot hide the count by joining things.
+  const splitJoined = (name) => {
+    const parts = String(name).split(/\s+(?:and|&)\s+|\s*\/\s*/i).map((x) => x.trim()).filter(Boolean);
+    return parts.length > 1 && parts.every((x) => x.split(/\s+/).length <= 2) ? parts : [name];
+  };
+  const ingredientCount = (r) => new Set([].concat(...r.ingredients.map((i) => splitJoined(i.name))).map((n) => itemKey(n)).filter((k) => k && !WATER.test(k))).size;
 
   // One meal to a line; list marks are dropped, and so are repeats.
   function mealNames(text) {
@@ -798,7 +803,9 @@
     ], VETTED, ['Australian grocery market:'], METRIC, ['Clean and simple:'], simple(serves, true), limit ? [
       'Ingredient limit:',
       '- Try to find a recipe with ' + limit + ' or fewer different ingredients. Water does not count; everything else does, including salt, pepper and oil.',
-      '- If there is no good recipe within the limit, give the best one anyway and say why in "note". Do not leave out or combine ingredients to fit.'
+      '- Look for a dish that already fits, one that is naturally simple, rather than a longer recipe cut down.',
+      '- Never leave out, swap or combine ingredients to meet the number, and never write things like "salt and pepper" or "mixed spices" as one line to save a count. Every ingredient the method uses must be listed.',
+      '- If there is no good recipe within the limit, give the best full recipe anyway and say why in "note".'
     ] : [], artRules(art), [
       '',
       'Reply with ONLY one code block containing JSON in exactly this shape, with one entry for each meal:',
@@ -968,7 +975,8 @@
   function surprisePrompt(types, serves, limit, have, art, diet) {
     return [
       'Surprise me with new recipe ideas for my MealPrepr app.',
-      'Give me ' + IDEAS + ' recipes for ' + (types.length > 1 ? 'each of these meal types: ' : 'this meal type: ') + types.join(' and ') + ' (' + IDEAS * types.length + ' recipes in total).',
+      'Give me ' + (limit ? IDEAS * 2 : IDEAS) + ' recipes for ' + (types.length > 1 ? 'each of these meal types: ' : 'this meal type: ') + types.join(' and ') + ' (' + (limit ? IDEAS * 2 : IDEAS) * types.length + ' recipes in total).' +
+        (limit ? ' I will only keep the ones that fit the ingredient limit, so every one has to fit it as a full, proper recipe.' : ''),
       '',
       'Something new:'
     ].concat(have.length ? [
@@ -983,7 +991,9 @@
       types.every((t) => t === 'Cocktails') ? simple(1, true) : simple(serves, types.indexOf('Cocktails') >= 0), limit ? [
       'Ingredient limit:',
       '- Every recipe must use ' + limit + ' or fewer different ingredients. Water does not count; everything else does, including salt, pepper and oil.',
-      '- Choose dishes that naturally fit. Do not leave out or combine ingredients to fit.'
+      '- Find dishes that already fit: naturally simple, authentic dishes with that few ingredients. Do not take a longer recipe and cut it down.',
+      '- Never leave out, swap or combine ingredients to meet the number, and never write things like "salt and pepper" or "mixed spices" as one line to save a count. The recipe must be the full, proper version of the dish as a good cook would make it, and every ingredient the method uses must be listed.',
+      '- Count the ingredients before you answer. If a dish needs more than the limit, discard it and choose a different dish.'
     ] : [], artRules(art), [
       '',
       'Reply with ONLY one code block containing JSON in exactly this shape, with one entry for each recipe:',
@@ -1014,12 +1024,17 @@
       seen.add(like);
       fits.push(Object.assign({}, f, { recipe: r, name: r.name }));
     });
+    // with a limit, a recipe over it is left out; the owner is told how many
+    let tooMany = 0;
+    if (limit) {
+      for (let i = fits.length - 1; i >= 0; i--) if (ingredientCount(fits[i].recipe) > limit) { fits.splice(i, 1); tooMany++; }
+    }
     const over = (f) => (limit && ingredientCount(f.recipe) > limit ? 1 : 0);
     const ideas = [];
     const doubt = (f) => (dietProblems(f.recipe, diet) ? 2 : 0) + over(f);
     // those with nothing to check against the dietary needs, then within the ingredient limit, are taken first
     types.forEach((t) => { ideas.push(...fits.filter((f) => f.recipe.category === t).sort((a, b) => doubt(a) - doubt(b)).slice(0, IDEAS)); });
-    return { ideas, known, other };
+    return { ideas, known, other, tooMany };
   }
 
   // Reads the recipes in a pasted reply. Only the fields the app asked for are taken.
