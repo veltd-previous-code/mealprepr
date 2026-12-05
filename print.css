@@ -20,6 +20,8 @@
 .book .recipe { display: flow-root; width: 91mm; max-width: calc(100% - 8mm); margin: 0 auto; }
 .book .recipe + .recipe { border-top: .2mm dashed #BBBBBB; margin-top: 3mm; padding-top: 3mm; }
 .book h2 { font-family: Lora, serif; font-size: 14pt; line-height: 1.2; margin: 0 0 .5mm; }
+.book h2.store { margin-top: 4mm; }
+.book .list h2.store:first-child { margin-top: 0; }
 .book h3 { font-family: Lora, serif; font-size: 10.5pt; margin: 2.5mm 0 .5mm; }
 .book .sub { font-size: 8pt; color: #55604F; margin: 0; }
 .book .note { margin-top: 1mm; }
@@ -64,3 +66,4 @@
 /* the shopping list and the menu */
 .book .list { display: flow-root; width: 91mm; max-width: calc(100% - 8mm); margin: 0 auto; }
 .book .list h3:first-child { margin-top: 1mm; }
+.book .line.total { font-weight: 700; border-top: 1.5px solid #55604F; margin-top: 1.5mm; }

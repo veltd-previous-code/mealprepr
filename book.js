@@ -125,14 +125,14 @@
   // A list runs in order down the left half of a page, then down the right half, then onto the next page.
   function listPages(title, subtitle, groups, m) {
     const columns = [];
-    let column = '<h2>' + esc(title) + '</h2><div class="sub">' + esc(subtitle) + '</div>';
+    let column = title ? '<h2>' + esc(title) + '</h2><div class="sub">' + esc(subtitle) + '</div>' : '';
     let rows = 0;
     groups.forEach((group) => group.items.forEach((item, n) => {
-      const row = line(item.name, item.qty);
-      const piece = (n ? '' : '<h3>' + esc(group.name) + '</h3>') + row;
+      const row = item.bold ? '<div class="line total"><span>' + esc(item.name) + '</span><span>' + esc(item.qty) + '</span></div>' : line(item.name, item.qty);
+      const piece = (n || !group.name ? '' : (group.store ? '<h2 class="store">' + esc(group.store) + '</h2>' + (group.storeNote ? '<div class="sub">' + esc(group.storeNote) + '</div>' : '') : '') + '<h3>' + esc(group.name) + '</h3>') + row;
       if (rows && m.height('list', column + piece) > TALL) {
         columns.push(column);
-        column = '<h3>' + esc(group.name + (n ? ' (continued)' : '')) + '</h3>' + row;
+        column = (group.name ? '<h3>' + esc(group.name + (n ? ' (continued)' : '')) + '</h3>' : '') + row;
         rows = 1;
       } else {
         column += piece;

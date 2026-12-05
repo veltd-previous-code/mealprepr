@@ -1,1 +1,1 @@
-window.MEALPREPR_VERSION = "2.1";
+window.MEALPREPR_VERSION = "2.2";

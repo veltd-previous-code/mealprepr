@@ -229,3 +229,4 @@ input.bad { border: 2.5px solid var(--bad); }
 .change .was { color: var(--muted); }
 .change .was li { text-decoration: line-through; }
 .change .now { border-left: 4px solid var(--accent); padding-left: 10px; }
+.line.total { font-weight: 700; border-top: 2px solid var(--ring); border-bottom: 0; margin-top: 6px; font-size: 17px; }

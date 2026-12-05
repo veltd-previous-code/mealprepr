@@ -415,7 +415,9 @@
     const r = pricing.result;
     return r && L.planShopping(r.items, r.lines, r.stores, r.saving);
   };
-  const productLine = (r) => (r.packs > 1 ? r.packs + ' × ' : '') + [r.brand, r.name, r.size].filter(Boolean).join(' ');
+  const productLine = (r) => (r.packs > 1 ? r.packs + ' × ' : '') + L.productText(r);
+  const today = () => new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' });
+  const storePlace = (store) => { const r = pricing.result; return (r && r.places && r.places[store]) || (store + ' ' + dev().suburb + ' ' + dev().postcode); };
   screens.priced = () => {
     const r = pricing.result;
     const plan2 = pricedPlan();
@@ -425,9 +427,10 @@
     if (r.stores.length === 1) why = 'Priced at ' + r.stores[0] + '.';
     else if (plan2.split) why = 'Shopping at both stores saves ' + L.money(plan2.gain) + ' compared with ' + plan2.best + ' alone, which is at least your ' + L.money(plan2.saving) + ' limit.';
     else why = 'Going to both stores would save ' + L.money(plan2.gain) + ', under your ' + L.money(plan2.saving) + ' limit. Everything is at ' + plan2.best + ', the cheapest overall.';
-    const body = plan2.sections.map((sec) => '<h2 class="group">' + esc(sec.store) + ' <small>' + L.money(sec.total) + '</small></h2>' + sec.aisles.map((a) => '<h3>' + esc(a.name) + '</h3>' +
+    const body = plan2.sections.map((sec) => '<h2 class="group">' + esc(storePlace(sec.store)) + ' <small>' + L.money(sec.total) + '</small></h2>' + sec.aisles.map((a) => '<h3>' + esc(a.name) + '</h3>' +
       a.lines.map((l) => '<div class="line"><span>' + esc(productLine(l)) + (l.special ? ' (special)' : '') + '</span><span>' + L.money(l.cost) + '</span></div>').join('')).join('')).join('');
     return head('Priced list', 'Total ' + L.money(total) + ' for ' + plan2.sections.reduce((t, x) => t + x.count, 0) + ' items. ' + why) + '<div class="scroll">' + body +
+      '<div class="line total"><span>Total</span><span>' + L.money(total) + '</span></div>' +
       (plan2.unpriced.length ? '<h3>' + (plan2.missingAt ? 'Not sold at ' + esc(plan2.missingAt) + ' (or not found)' : 'Not found in these stores') + '</h3><p class="muted">' + esc(plan2.unpriced.join(', ')) + '</p>' : '') +
       (r.notes ? '<p class="muted">' + esc(r.notes) + '</p>' : '') + '</div>' +
       '<div class="foot"><button class="primary big" data-a="pricedPdf">Export to PDF</button><button data-a="priceStart">Price the list again</button><button class="ghost" data-a="go" data-v="shop">Back to shopping list</button></div>' + nav('shop');
@@ -1035,7 +1038,7 @@
       try {
         const got = L.parsePricing(text, a.items.map((i) => i.id), a.stores);
         if (!Object.keys(got.lines).length) throw new Error('No prices found in that reply.');
-        pricing.result = { items: a.items, stores: a.stores, saving: a.saving, lines: got.lines, notes: got.notes };
+        pricing.result = { items: a.items, stores: a.stores, saving: a.saving, lines: got.lines, notes: got.notes, places: got.places };
         keepPricing();
         go('priced');
       } catch (err) { toast(err.message); }
@@ -1045,10 +1048,11 @@
       const plan2 = pricedPlan();
       if (!plan2) return;
       const groups = [];
-      plan2.sections.forEach((sec) => sec.aisles.forEach((a, n) => groups.push({ name: sec.store + ' – ' + a.name + (n ? '' : ' (' + L.money(sec.total) + ')'), items: a.lines.map((l) => ({ name: productLine(l), qty: L.money(l.cost) })) })));
+      plan2.sections.forEach((sec) => sec.aisles.forEach((a, n) => groups.push({ store: n ? '' : storePlace(sec.store), storeNote: n ? '' : today(), name: a.name, items: a.lines.map((l) => ({ name: productLine(l), qty: L.money(l.cost) })) })));
       const total = plan2.sections.reduce((t, x) => t + x.total, 0);
+      groups.push({ name: '', items: [{ name: 'Total', qty: L.money(total), bold: true }] });
       const run = exportRun;
-      Book.list('Priced shopping list', 'Total ' + L.money(total) + '. Prices from the store websites on the day they were checked.', groups).then((b) => {
+      Book.list('', '', groups).then((b) => {
         if (run === exportRun) preview('Priced shopping list', b.html, b.pages + (b.pages === 1 ? ' A4 page' : ' A4 pages'));
       }, () => toast('Could not make the PDF.'));
     },
