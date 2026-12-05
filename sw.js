@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens without a connection. build.py fills in the two lines below.
 // A new version is fetched in the background and used from the next time the app is started.
-const CACHE = 'mealprepr-71505b0b1d9e';
+const CACHE = 'mealprepr-a338118fb1b7';
 const FILES = ["./", "app.css", "app.js", "art.js", "book.js", "boot.js", "bridge.js", "data.js", "fonts/Inter.woff2", "fonts/Lora.ttf", "fonts/Montserrat.woff2", "fonts/Nunito.woff2", "fonts/SpaceGrotesk.woff2", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "logic.js", "manifest.webmanifest", "pdf.js", "plates.js", "print.css", "version.js", "web.css", "zip.js"];
 
 self.addEventListener('install', (e) => {

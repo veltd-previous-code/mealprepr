@@ -36,6 +36,8 @@
   const keepLeftovers = () => keep('leftovers', leftovers);
   let pricing = { asked: null, result: null }; // Claude Desktop prices for the shopping list (developer setting)
   const keepPricing = () => keep('pricing', pricing);
+  let smart = { asked: null, specials: {}, places: {}, notes: '' }; // the smart value menu: what was asked and the specials found, by recipe
+  const keepSmart = () => keep('smart', smart);
   let devShown = false; // the developer settings section is open
   let leftoverSheet = false; // the pop-up on screen is Leftovers'
   let web; // a recipe being fetched from a web page: the address typed or shared, and the one sent to Claude
@@ -55,6 +57,7 @@
     web = Object.assign(noWeb(), s.web);
     leftovers = Object.assign(noLeftovers(), s.leftovers);
     pricing = Object.assign({ asked: null, result: null }, s.pricing);
+    smart = Object.assign({ asked: null, specials: {}, places: {}, notes: '' }, s.smart);
     db.recipes.sort((a, b) => a.name.localeCompare(b.name));
     applyTheme();
     setTimeout(fillPictures, 0); // every way of adding recipes ends up here
@@ -274,7 +277,7 @@
       (B ? (db.backup.due ? '<button class="dashed" data-a="go" data-v="settings">Back up your recipes</button>' : '')
         : db.backup.folder ? '' : '<button class="dashed" data-a="go" data-v="settings">Set up recipe backup</button>') +
       '<p class="muted center">Cocktails live in Recipes and aren’t planned.</p></div>' +
-      '<div class="foot"><button class="primary big" data-a="makeMenu"' + (total ? '' : ' disabled') + '>' + (db.recipes.length ? 'Make me a menu' : 'Add recipes first') + '</button></div>' + nav('plan');
+      '<div class="foot">' + (dev().on ? '<button class="option" data-a="smartStart"' + (total ? '' : ' disabled') + '>Make me a smart value menu<small>Take advantage of store specials to create a value menu</small></button>' : '') + '<button class="primary big" data-a="makeMenu"' + (total ? '' : ' disabled') + '>' + (db.recipes.length ? 'Make me a menu' : 'Add recipes first') + '</button></div>' + nav('plan');
   };
 
   // ---------- the menu ----------
@@ -287,7 +290,9 @@
     const top = '<small style="color:' + look().ink[s.cat] + ';font-weight:700">' + s.cat + '</small>';
     const button = (action, label) => '<button class="small" data-a="' + action + '" data-v="' + i + '"' + (r ? ' aria-label="' + label + ' ' + esc(r.name) + '"' : '') + '>' + label + '</button>';
     if (!r) return '<div class="card meal empty" data-slot="' + i + '"><div>' + top + '<div class="muted">Empty space</div></div><button class="dashed" data-a="choose" data-v="' + i + '">Choose a recipe</button></div>';
-    return '<div class="card meal" data-slot="' + i + '"><div class="row"><div class="grow" data-a="openMeal" data-v="' + i + '">' + top + '<div><strong>' + esc(r.name) + '</strong></div></div>' +
+    const sp = (smart.specials && smart.specials[r.id]) || [];
+    const onSpecial = sp.length ? '<div class="special"><small>On special: ' + sp.map((x) => esc(L.specialText(x))).join('; ') + '</small></div>' : '';
+    return '<div class="card meal" data-slot="' + i + '"><div class="row"><div class="grow" data-a="openMeal" data-v="' + i + '">' + top + '<div><strong>' + esc(r.name) + '</strong></div>' + onSpecial + '</div>' +
       (open ? button('removeMeal', 'Remove') : '') + '</div>' +
       '<div class="row"><span class="grow muted">' + (open ? 'People' : 'People to serve') + '</span>' + stepper(servesFor(s), 'mealPeople', 'people for ' + esc(r.name), i) + (open ? button('choose', 'Replace') : '') + '</div></div>';
   }
@@ -963,6 +968,8 @@
     },
     newMenu: () => ask('Start a new menu?', '<p class="muted">This clears your chosen meals and the whole shopping list, including items you added. Your recipes are kept.</p>', 'Start a new menu', () => {
       plan = { counts: {}, slots: [] };
+      smart = { asked: null, specials: {}, places: {}, notes: '' };
+      keepSmart();
       shop = { made: false, slots: [], ticks: {}, extras: [] };
       keep('plan', plan);
       keep('shop', shop);
@@ -1044,6 +1051,47 @@
       } catch (err) { toast(err.message); }
     }),
     priceOpen: () => go('priced'),
+    smartStart: () => {
+      const d = dev();
+      const counts = {};
+      L.PLAN_CATS.forEach((c) => { counts[c] = countOf(c); });
+      const groups = L.valueGroups(db.recipes, counts, settings.staples, L.PLAN_CATS);
+      if (!groups.length) { toast('Choose how many meals first, and add recipes.'); return; }
+      smart.asked = { counts, groups, stores: d.stores.slice() };
+      keepSmart();
+      sheetCard('<h2>Smart value menu</h2><p>The request is copied. Paste it into a Claude chat that is linked to your computer (Claude Desktop), wait for the reply, copy the reply, then come back and tap Paste Claude’s reply.</p>' +
+        '<button class="primary" data-a="smartPaste">Paste Claude’s reply</button><button data-a="smartAgain">Copy the request again</button><button data-a="closeSheet">Cancel</button>');
+      A.shareToClaude(L.valuePrompt(d, groups, settings.household));
+    },
+    smartAgain: () => { const a = smart.asked; if (a) A.shareToClaude(L.valuePrompt(dev(), a.groups, settings.household)); },
+    smartPaste: () => paste((text) => {
+      const a = smart.asked;
+      if (!a) return;
+      try {
+        const got = L.parseValueMenu(text, a.groups, a.stores);
+        if (!got.picks.length) throw new Error('No recipes were chosen in that reply.');
+        const slots = [];
+        a.groups.forEach((g) => {
+          const mine = got.picks.filter((p) => p.cat === g.cat);
+          mine.forEach((p) => slots.push({ cat: g.cat, id: p.id, locked: false }));
+          for (let i = mine.length; i < g.count; i++) slots.push({ cat: g.cat, id: null, locked: false });
+        });
+        L.PLAN_CATS.forEach((c) => { plan.counts[c] = a.counts[c] || 0; });
+        plan.slots = L.fillSlots(slots, db.recipes);
+        plan.accepted = false;
+        delete plan.passed;
+        smart.specials = {};
+        got.picks.forEach((p) => { if (p.specials.length) smart.specials[p.id] = p.specials; });
+        smart.places = got.places;
+        smart.notes = got.notes;
+        keepSmart();
+        keep('plan', plan);
+        const short = a.groups.reduce((t, g) => t + Math.max(0, g.count - got.picks.filter((p) => p.cat === g.cat).length), 0);
+        go('menu');
+        startReveal();
+        toast(short ? 'Claude chose ' + got.picks.length + ' meals; ' + short + ' filled at random.' : 'Value menu ready.');
+      } catch (err) { toast(err.message); }
+    }),
     pricedPdf: () => {
       const plan2 = pricedPlan();
       if (!plan2) return;
