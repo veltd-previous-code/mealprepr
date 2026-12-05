@@ -418,7 +418,7 @@
   // ---------- priced list (Claude Desktop developer setting) ----------
   const pricedPlan = () => {
     const r = pricing.result;
-    return r && L.planShopping(r.items, r.lines, r.stores, r.saving);
+    return r && L.planShopping(r.items, L.fitPacks(r.items, r.lines), r.stores, r.saving);
   };
   const productLine = (r) => (r.packs > 1 ? r.packs + ' × ' : '') + L.productText(r);
   const today = () => new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' });
@@ -1030,7 +1030,7 @@
     priceStart: () => {
       const d = dev();
       const items = [];
-      L.pdfGroups(shopItems(), shop.extras, shop.ticks, shop.need).forEach((g) => g.items.forEach((i) => items.push({ id: items.length + 1, name: i.name, qty: i.qty || '', aisle: g.name })));
+      items.push.apply(items, L.pricingItems(L.pdfGroups(shopItems(), shop.extras, shop.ticks, shop.need)));
       if (!items.length) { toast('Nothing to price: everything is ticked.'); return; }
       pricing.asked = { items, stores: d.stores.slice(), saving: d.saving };
       keepPricing();
