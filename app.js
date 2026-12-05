@@ -34,6 +34,9 @@
   let leftovers; // what is left over, what was asked, and recipes waiting to be ticked
   const noLeftovers = () => ({ open: false, text: '', max: 3, asked: null, found: null, none: false, unreadable: 0 });
   const keepLeftovers = () => keep('leftovers', leftovers);
+  let pricing = { asked: null, result: null }; // Claude Desktop prices for the shopping list (developer setting)
+  const keepPricing = () => keep('pricing', pricing);
+  let devShown = false; // the developer settings section is open
   let leftoverSheet = false; // the pop-up on screen is Leftovers'
   let web; // a recipe being fetched from a web page: the address typed or shared, and the one sent to Claude
   const noWeb = () => ({ open: false, url: '', asked: '', problem: '' });
@@ -51,6 +54,7 @@
     surprise = Object.assign(noSurprise(), s.surprise);
     web = Object.assign(noWeb(), s.web);
     leftovers = Object.assign(noLeftovers(), s.leftovers);
+    pricing = Object.assign({ asked: null, result: null }, s.pricing);
     db.recipes.sort((a, b) => a.name.localeCompare(b.name));
     applyTheme();
     setTimeout(fillPictures, 0); // every way of adding recipes ends up here
@@ -403,7 +407,30 @@
     body += group('Added by you', 'added', shop.extras.map((e) => shopRow(e.id, e.name, e.qty, true)));
     const sub = total ? ticked + ' of ' + total + ' ticked. Tick what you already have.' : staples.length ? 'Nothing to buy so far.' : 'Accept a menu, then tap “Make shopping list”.';
     return head('Shopping list', sub) +
-      '<div class="scroll">' + body + '<button class="dashed" data-a="addItem">Add other items to your shopping list</button></div><div class="foot"><button class="primary big" data-a="shopPdf"' + (total ? '' : ' disabled') + '>Export to PDF</button></div>' + nav('shop');
+      '<div class="scroll">' + body + '<button class="dashed" data-a="addItem">Add other items to your shopping list</button></div><div class="foot">' + (dev().on && total ? '<button class="big" data-a="priceStart">Generate price and product list</button>' + (pricing.result ? '<button class="ghost" data-a="priceOpen">Open the last priced list</button>' : '') : '') + '<button class="primary big" data-a="shopPdf"' + (total ? '' : ' disabled') + '>Export to PDF</button></div>' + nav('shop');
+  };
+
+  // ---------- priced list (Claude Desktop developer setting) ----------
+  const pricedPlan = () => {
+    const r = pricing.result;
+    return r && L.planShopping(r.items, r.lines, r.stores, r.saving);
+  };
+  const productLine = (r) => (r.packs > 1 ? r.packs + ' × ' : '') + [r.brand, r.name, r.size].filter(Boolean).join(' ');
+  screens.priced = () => {
+    const r = pricing.result;
+    const plan2 = pricedPlan();
+    if (!plan2) return head('Priced list') + '<div class="scroll"><p class="muted">Nothing priced yet.</p></div><div class="foot"><button class="primary big" data-a="go" data-v="shop">Back to shopping list</button></div>' + nav('shop');
+    const total = plan2.sections.reduce((t, x) => t + x.total, 0);
+    let why;
+    if (r.stores.length === 1) why = 'Priced at ' + r.stores[0] + '.';
+    else if (plan2.split) why = 'Shopping at both stores saves ' + L.money(plan2.gain) + ' compared with ' + plan2.best + ' alone, which is at least your ' + L.money(plan2.saving) + ' limit.';
+    else why = 'Going to both stores would save ' + L.money(plan2.gain) + ', under your ' + L.money(plan2.saving) + ' limit. Everything is at ' + plan2.best + ', the cheapest overall.';
+    const body = plan2.sections.map((sec) => '<h2 class="group">' + esc(sec.store) + ' <small>' + L.money(sec.total) + '</small></h2>' + sec.aisles.map((a) => '<h3>' + esc(a.name) + '</h3>' +
+      a.lines.map((l) => '<div class="line"><span>' + esc(productLine(l)) + (l.special ? ' (special)' : '') + '</span><span>' + L.money(l.cost) + '</span></div>').join('')).join('')).join('');
+    return head('Priced list', 'Total ' + L.money(total) + ' for ' + plan2.sections.reduce((t, x) => t + x.count, 0) + ' items. ' + why) + '<div class="scroll">' + body +
+      (plan2.unpriced.length ? '<h3>' + (plan2.missingAt ? 'Not sold at ' + esc(plan2.missingAt) + ' (or not found)' : 'Not found in these stores') + '</h3><p class="muted">' + esc(plan2.unpriced.join(', ')) + '</p>' : '') +
+      (r.notes ? '<p class="muted">' + esc(r.notes) + '</p>' : '') + '</div>' +
+      '<div class="foot"><button class="primary big" data-a="pricedPdf">Export to PDF</button><button data-a="priceStart">Price the list again</button><button class="ghost" data-a="go" data-v="shop">Back to shopping list</button></div>' + nav('shop');
   };
 
   function cards() {
@@ -803,11 +830,30 @@
   const fileBackup = (b) => '<p class="muted">Your recipes are kept only on this phone, and are not saved anywhere else by themselves. Save a backup after adding recipes. Removing the app from your Home Screen can delete its recipes.</p>' +
     lastBackup(b) + '<button class="primary" data-a="share">Save a backup</button><button data-a="restoreFile">Restore from a file</button>';
 
+  const dev = () => L.cleanDev(settings.dev);
+  function devSection() {
+    const d = dev();
+    let out = '<button class="option" data-a="devOpen" aria-expanded="' + devShown + '">Developer settings<small>' + (d.on ? 'Claude Desktop is on' : 'Claude Desktop is off') + '</small></button>';
+    if (!devShown) return out;
+    out += '<div class="card"><div class="row"><strong class="grow">Claude Desktop enabled</strong><button class="small' + (d.on ? ' primary' : '') + '" role="switch" aria-checked="' + d.on + '" aria-label="Claude Desktop enabled" data-a="devOn">' + (d.on ? 'On' : 'Off') + '</button></div>' +
+      '<p class="muted">Enable this developer feature only if you have Claude Desktop running. This feature enables shopping list pricing and shopping cart population.</p></div>';
+    if (!d.on) return out;
+    out += '<div class="card"><label for="devPostcode">Australian postcode</label><input id="devPostcode" data-f="devPostcode" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(d.postcode) + '">' +
+      '<label for="devSuburb">Suburb</label><input id="devSuburb" data-f="devSuburb" maxlength="40" autocomplete="off" value="' + esc(d.suburb) + '"></div>' +
+      '<div class="card"><strong>Which stores do you want to price check with?</strong>' + L.PRICE_STORES.map((n) => {
+        const on = d.stores.indexOf(n) >= 0;
+        return '<div class="row"><button class="shop check' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + on + '" data-a="devStore" data-v="' + n + '"><span class="box"></span><span class="grow">' + n + '</span></button></div>';
+      }).join('') + '</div>' +
+      '<div class="card"><label for="devNotes">Optional grocery shopping instructions</label><p class="muted" id="devNotesNote">Type your shopping instructions/preferences if you have any. E.g. only select free-range eggs.</p><textarea id="devNotes" data-f="devNotes" maxlength="600" aria-describedby="devNotesNote">' + esc(d.notes) + '</textarea></div>' +
+      '<div class="card"><label for="devSaving">Savings value worth going to multiple stores for ($)</label><input id="devSaving" data-f="devSaving" inputmode="decimal" autocomplete="off" value="' + esc(d.saving) + '"></div>';
+    return out;
+  }
   screens.settings = () => {
     const b = db.backup;
     return head('Settings') + '<div class="scroll">' + stylePicker() + exportPicker() + '<div class="card"><h2>Recipe backup</h2>' + (B ? fileBackup(b) : folderBackup(b)) + '</div>' +
       '<div class="card item"><strong class="grow">Household size</strong>' + stepper(settings.household, 'people', 'people') + '</div>' +
       '<div class="card"><label for="staples">Pantry staples, separated by commas</label><p class="muted" id="staplesNote">Special versions of these in a recipe (such as white pepper when pepper is listed) may not show up on your shopping list. Check the “Check you have” section before you shop.</p><textarea id="staples" data-f="staples" aria-describedby="staplesNote">' + esc(settings.staples.join(', ')) + '</textarea></div>' +
+      devSection() +
       '<p class="muted center">Version ' + esc(db.version) + (B ? ' for iPhone' : '') + '</p></div>' + nav('settings');
   };
 
@@ -959,6 +1005,51 @@
       const run = exportRun;
       Book.list('Shopping list', n + (n === 1 ? ' item' : ' items') + ' to buy. Ticked items and staples you have are left out.', groups).then((b) => {
         if (run === exportRun) preview('Shopping list', b.html, b.pages + (b.pages === 1 ? ' A4 page' : ' A4 pages'));
+      }, () => toast('Could not make the PDF.'));
+    },
+    devOpen: () => { devShown = !devShown; redraw(); },
+    devOn: () => { const d = dev(); settings.dev = Object.assign({}, d, { on: !d.on }); keep('settings', settings); devShown = true; redraw(); },
+    devStore: (n) => {
+      const d = dev();
+      const stores = d.stores.indexOf(n) >= 0 ? d.stores.filter((x) => x !== n) : L.PRICE_STORES.filter((x) => x === n || d.stores.indexOf(x) >= 0);
+      if (!stores.length) { toast('Keep at least one store ticked.'); return; }
+      settings.dev = Object.assign({}, d, { stores });
+      keep('settings', settings);
+      redraw();
+    },
+    priceStart: () => {
+      const d = dev();
+      const items = [];
+      L.pdfGroups(shopItems(), shop.extras, shop.ticks, shop.need).forEach((g) => g.items.forEach((i) => items.push({ id: items.length + 1, name: i.name, qty: i.qty || '', aisle: g.name })));
+      if (!items.length) { toast('Nothing to price: everything is ticked.'); return; }
+      pricing.asked = { items, stores: d.stores.slice(), saving: d.saving };
+      keepPricing();
+      sheetCard('<h2>Price the list</h2><p>The request is copied. Paste it into Claude Desktop, wait for the reply, copy the reply, then come back and tap Paste Claude’s reply.</p>' +
+        '<button class="primary" data-a="pricePaste">Paste Claude’s reply</button><button data-a="priceAgain">Copy the request again</button><button data-a="closeSheet">Cancel</button>');
+      A.shareToClaude(L.pricingPrompt(d, items, settings.household));
+    },
+    priceAgain: () => { const a = pricing.asked; if (a) A.shareToClaude(L.pricingPrompt(dev(), a.items, settings.household)); },
+    pricePaste: () => paste((text) => {
+      const a = pricing.asked;
+      if (!a) return;
+      try {
+        const got = L.parsePricing(text, a.items.map((i) => i.id), a.stores);
+        if (!Object.keys(got.lines).length) throw new Error('No prices found in that reply.');
+        pricing.result = { items: a.items, stores: a.stores, saving: a.saving, lines: got.lines, notes: got.notes };
+        keepPricing();
+        go('priced');
+      } catch (err) { toast(err.message); }
+    }),
+    priceOpen: () => go('priced'),
+    pricedPdf: () => {
+      const plan2 = pricedPlan();
+      if (!plan2) return;
+      const groups = [];
+      plan2.sections.forEach((sec) => sec.aisles.forEach((a, n) => groups.push({ name: sec.store + ' – ' + a.name + (n ? '' : ' (' + L.money(sec.total) + ')'), items: a.lines.map((l) => ({ name: productLine(l), qty: L.money(l.cost) })) })));
+      const total = plan2.sections.reduce((t, x) => t + x.total, 0);
+      const run = exportRun;
+      Book.list('Priced shopping list', 'Total ' + L.money(total) + '. Prices from the store websites on the day they were checked.', groups).then((b) => {
+        if (run === exportRun) preview('Priced shopping list', b.html, b.pages + (b.pages === 1 ? ' A4 page' : ' A4 pages'));
       }, () => toast('Could not make the PDF.'));
     },
     exportMenu: () => {
@@ -1474,9 +1565,22 @@
     if (f === 'meals') { finder.text = e.target.value; finder.asked = []; keepFinder(); return; }
     if (f === 'foundName') { finder.found[e.target.dataset.i].name = e.target.value; keepFinder(); return; }
     if (f === 'foundCat') { finder.found[e.target.dataset.i].recipe.category = e.target.value; keepFinder(); redraw(); return; }
+    if (f === 'devPostcode' || f === 'devSuburb' || f === 'devSaving') {
+      const v = e.target.value.trim();
+      const ok = f === 'devPostcode' ? /^\d{4}$/.test(v) : f === 'devSuburb' ? v.length > 0 : Number(v) > 0 && Number(v) <= 1000;
+      e.target.classList.toggle('bad', !ok);
+      if (ok) { settings.dev = Object.assign({}, dev(), { [f === 'devPostcode' ? 'postcode' : f === 'devSuburb' ? 'suburb' : 'saving']: f === 'devSaving' ? Number(v) : v }); keep('settings', settings); }
+      return;
+    }
+    if (f === 'devNotes') { settings.dev = Object.assign({}, dev(), { notes: e.target.value }); keep('settings', settings); return; }
     if (f === 'staples') { settings.staples = e.target.value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean); keep('settings', settings); return; }
     draft[f] = e.target.value;
     saveDraft();
+  });
+
+  // A required field left empty or wrong goes back to the last good value.
+  document.addEventListener('change', (e) => {
+    if (e.target.classList && e.target.classList.contains('bad') && /^dev/.test(e.target.dataset.f || '')) redraw();
   });
 
   // Called from Java.
@@ -1491,6 +1595,7 @@
       else if (view === 'add') leaveAdd();
       else if (view === 'choose') go('menu');
       else if (view === 'recipe') go(mealOpen() ? 'menu' : 'recipes');
+      else if (view === 'priced') go('shop');
       else if (view === 'share' || view === 'finder' || view === 'surprise' || view === 'web' || view === 'leftovers') go('recipes');
       else go('plan');
       return true;

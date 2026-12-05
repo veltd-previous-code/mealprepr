@@ -7,7 +7,7 @@
   const Data = root.Data;
   const NAME = 'mealprepr';
   const STORES = { recipe: 'id', state: 'key', photo: 'name', meta: 'key' };
-  const NOT_BACKED = ['draft', 'finder', 'surprise', 'web', 'leftovers']; // half-done work
+  const NOT_BACKED = ['draft', 'finder', 'surprise', 'web', 'leftovers', 'pricing']; // half-done work
   const LONGEST = 1600;
   const WEEK = 7 * 24 * 3600 * 1000;
 
