@@ -697,7 +697,20 @@
       not: words(MEATY + '|' + FISHY + '|' + MILKY + '|eggs?|honey|mayonnaise|mayo|aioli|meringues?') },
     { id: 'seafood', name: 'No seafood', as: 'seafood free',
       rule: 'No seafood: no fish, shellfish or anything made from them, such as fish sauce, oyster sauce, anchovies, shrimp paste or ordinary Worcestershire sauce.',
-      said: /\b(?:vegan|vegetarian|plant based|seafood free|fish free)\b/, fine: every(NOT_SEAFOOD), not: words(FISHY) }
+      said: /\b(?:vegan|vegetarian|plant based|seafood free|fish free)\b/, fine: every(NOT_SEAFOOD), not: words(FISHY) },
+    { id: 'processed', name: 'Low in heavily processed ingredients', as: 'low in heavily processed ingredients',
+      rule: 'Low in heavily processed ingredients: build the recipe from whole, minimally processed foods (fresh or frozen vegetables and fruit, fresh meat and fish, eggs, plain dairy, dried or tinned legumes, whole grains, nuts, herbs and spices, olive oil, butter). Avoid ultra-processed products: processed meats (bacon, ham, salami, sausages, chorizo), instant noodles, stock cubes and powders, packet or sachet mixes, flavoured sauces and simmer sauces, margarine, processed cheese, soft drinks and cordials, sweetened or flavoured yoghurts, ready meals, crumbed or battered frozen foods, and anything with a long list of additives. Where a recipe usually uses one, make that part from scratch (for example a simple homemade sauce or stock).',
+      said: /\b(?:homemade|home made|from scratch|unprocessed|wholefood|minimally processed)\b/,
+      fine: every('(?:no|low) sugar (?:tinned|canned)|plain (?:greek )?yoghurt|natural yoghurt|whole(?:meal)? (?:wheat )?(?:pasta|bread|flour)|(?:fresh|dried|canned|tinned) (?:tomato(?:es)?|beans|chickpeas|lentils)'),
+      not: words('bacon|ham|salami|prosciutto|pancetta|chorizo|pepperoni|sausages?|frankfurts?|hot dogs?|devon|luncheon|deli meats?|cabanossi|kabana|' +
+        'nuggets?|fish fingers?|crumbed|battered|instant noodles?|two minute noodles|stock cubes?|stock powder|bouillon|' +
+        'packet mix|packet sauce|sachets?|seasoning mix|taco seasoning|taco kit|simmer sauce|cooking sauce|jar(?:red)? sauce|pasta sauce|' +
+        'bbq sauce|barbecue sauce|tomato sauce|ketchup|sweet chilli sauce|teriyaki|hoisin|oyster sauce|' +
+        'margarine|spreadable|processed cheese|cheese slices|cheese singles|spray cheese|' +
+        'soft drink|cola|lemonade|cordial|energy drink|flavou?red yoghurt|' +
+        'ready meals?|frozen meals?|frozen pizza|pizza bases?|microwave|cake mix|custard powder|jelly crystals|instant|' +
+        'flavou?red (?:milk|oats|rice|couscous)|sprinkles|lollies|marshmallows?|chips|crisps|corn chips|biscuits?|cookies?|' +
+        'sweetened condensed milk|imitation|surimi|crab sticks?|veggie burgers?|plant based (?:burgers?|mince|sausages?)|fake meat') }
   ];
   // The known ids in a list, in the order shown. Anything else is ignored.
   const cleanDiet = (list) => DIETS.map((d) => d.id).filter((id) => Array.isArray(list) && list.indexOf(id) >= 0);
