@@ -462,6 +462,7 @@
       root.open(url.href, '_blank', 'noopener,noreferrer');
     },
     printHtml: print,
+    sharePdf: print, // the browser version's PDF is already a file to share
     shareCopy: makeBackup,
     restoreFile: () => pickFile('.zip,application/zip', false, restore),
     shareRecipes: (ids) => share(JSON.parse(ids)),

@@ -101,7 +101,7 @@
     printJob = { title, html };
     const s = $('#sheet');
     s.className = '';
-    s.innerHTML = '<div class="title">PDF preview: ' + label + '</div><div class="paper">' + html + '</div><button class="primary big" data-a="print">Save as PDF or print</button><button class="ghost" data-a="closeSheet">Close</button>';
+    s.innerHTML = '<div class="title">PDF preview: ' + label + '</div><div class="paper">' + html + '</div><button class="primary big" data-a="print">Save as PDF or print</button>' + (B ? '' : '<button class="big" data-a="sharePdf">Share PDF</button>') + '<button class="ghost" data-a="closeSheet">Close</button>';
     s.hidden = false;
     fitPreview();
   }
@@ -904,6 +904,7 @@
     yes: () => { const f = sheetYes; const s = $('#sheet'); const values = Array.from(s.querySelectorAll('input')).map((i) => i.value); closeSheet(); if (f) f(values); },
     closeSheet,
     claudeTold: () => { settings.claudeTold = true; keep('settings', settings); closeSheet(); offerBackup(); },
+    sharePdf: () => A.sharePdf(printJob.title, '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="print.css"><body>' + printJob.html + '</body>'),
     print: () => A.printHtml(printJob.title, '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="print.css"><body>' + printJob.html + '</body>'),
     less: (c) => setCount(c, countOf(c) - 1),
     more: (c) => setCount(c, countOf(c) + 1),
