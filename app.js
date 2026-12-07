@@ -217,8 +217,10 @@
 
   // ---------- servings ----------
   const MOST = 50;
-  const people = () => plan.people || settings.household; // for meals not given their own number
-  const servesFor = (slot) => slot.serves || people();
+  // A meal starts at the number its recipe is written for (menus made since 2.8 have plan.own); a number set for the whole
+  // menu overrides that, and so does a number set on one meal. Menus made earlier keep using the household.
+  const people = () => plan.people || settings.household;
+  const servesFor = (slot) => slot.serves || plan.people || (plan.own && recipe(slot.id) && recipe(slot.id).serves) || settings.household;
   const change = (n, delta) => Math.max(1, Math.min(MOST, n + Number(delta)));
   const stepper = (n, action, what, index, least = 1, most = MOST) => {
     const button = (delta, sign, word) => '<button class="step" data-a="' + action + '" data-v="' + delta + '"' + (index === undefined ? '' : ' data-i="' + index + '"') +
@@ -273,7 +275,7 @@
         '<button class="step" data-a="less" data-v="' + c + '" aria-label="Fewer ' + c + '"' + (n ? '' : ' disabled') + '>−</button><div class="count lora" aria-live="polite">' + n + '</div>' +
         '<button class="step" data-a="more" data-v="' + c + '" aria-label="More ' + c + '"' + (n < mostOf(c) ? '' : ' disabled') + '>+</button></div>';
     }).join('');
-    return head('What’s on?', 'Choose how many of each: up to 10, or 20 snacks.') + '<div class="scroll">' + newMenuButton() + '<div class="card item"><div class="grow"><strong>People to serve</strong><p class="muted">(You can add more people later)</p></div>' + stepper(people(), 'planPeople', 'people') + '</div>' + rows +
+    return head('What’s on?', 'Choose how many of each: up to 10, or 20 snacks.') + '<div class="scroll">' + newMenuButton() + '<div class="card item"><div class="grow"><strong>People to serve</strong><p class="muted">' + (plan.people ? 'The same number for every meal. ' : 'Each meal starts at the number its recipe is written for. ') + 'You can change any meal later.</p>' + (plan.people ? '<button class="link" data-a="planPeopleOwn">Use each recipe’s number</button>' : '') + '</div>' + stepper(plan.people || settings.household, 'planPeople', 'people') + '</div>' + rows +
       (B ? (db.backup.due ? '<button class="dashed" data-a="go" data-v="settings">Back up your recipes</button>' : '')
         : db.backup.folder ? '' : '<button class="dashed" data-a="go" data-v="settings">Set up recipe backup</button>') +
       '<p class="muted center">Cocktails live in Recipes and aren’t planned.</p></div>' +
@@ -348,6 +350,7 @@
   function changeSlot(slot, id) {
     if (slot.id && slot.id !== id) plan.passed = passed().filter((x) => x !== slot.id).concat(slot.id);
     slot.id = id;
+    if (plan.own) delete slot.serves; // the new recipe starts at its own number of people
     delete slot.locked; // a choice made by an earlier version's Lock button
     plan.accepted = false;
     keep('plan', plan);
@@ -458,14 +461,12 @@
 
   const findButton = (action, name, about, found) => '<button class="option" ' + action + '>' + name + '<small>' + about + '</small>' +
     (found && found.length ? '<small>' + found.length + ' waiting to check</small>' : '') + '</button>';
+  const waiting = () => [finder.found, surprise.found, leftovers.found].reduce((t, f) => t + (f && f.length ? 1 : 0), 0);
   screens.recipes = () => head('Recipes') +
     '<div class="scroll"><input data-f="search" placeholder="Search recipes" aria-label="Search recipes" value="' + esc(search) + '">' + chips(['All'].concat(L.CATS), filter, 'filter') + mainPicker() +
     (filter === 'Cocktails' ? '<p class="muted">Cocktails are never planned or added to shopping lists.</p>' : '') + '<div id="cards">' + cards() + '</div></div>' +
-    '<div class="foot tight"><button class="primary big" data-a="newRecipe">Add a recipe</button>' +
-    '<div class="duo">' + findButton('data-a="go" data-v="finder"', 'Recipe wizard', 'Automated recipe finder', finder.found) +
-    findButton('data-a="surprise"', 'Surprise me', 'Instant recipe ideas', surprise.found) + '</div>' +
-    '<div class="trio"><button data-a="leftovers">' + Art.drumstick + 'Leftovers</button>' +
-    '<button data-a="openShare"' + (db.recipes.length ? '' : ' disabled') + '>Share</button><button data-a="importFile">Import</button></div></div>' + nav('recipes');
+    '<div class="foot tight"><button class="primary big" data-a="newRecipe">Add a recipe' + (waiting() ? ' <small>(' + waiting() + ' waiting to check)</small>' : '') + '</button>' +
+    '<div class="duo"><button data-a="openShare"' + (db.recipes.length ? '' : ' disabled') + '>Share</button><button data-a="importFile">Import</button></div></div>' + nav('recipes');
 
   screens.share = () => {
     const n = db.recipes.filter((r) => picked.has(r.id)).length;
@@ -851,7 +852,7 @@
       '<label for="devSuburb">Suburb</label><input id="devSuburb" data-f="devSuburb" maxlength="40" autocomplete="off" value="' + esc(d.suburb) + '"></div>' +
       '<div class="card"><strong>Which stores do you want to price check with?</strong>' + L.PRICE_STORES.map((n) => {
         const on = d.stores.indexOf(n) >= 0;
-        return '<div class="row"><button class="shop check' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + on + '" data-a="devStore" data-v="' + n + '"><span class="box"></span><span class="grow">' + n + '</span></button></div>';
+        return '<div class="row"><button class="check' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + on + '" data-a="devStore" data-v="' + n + '"><span class="box"></span><span class="grow">' + n + '</span></button></div>';
       }).join('') + '</div>' +
       '<div class="card"><label for="devNotes">Optional grocery shopping instructions</label><p class="muted" id="devNotesNote">Type your shopping instructions/preferences if you have any. E.g. only select free-range eggs.</p><textarea id="devNotes" data-f="devNotes" maxlength="600" aria-describedby="devNotesNote">' + esc(d.notes) + '</textarea></div>' +
       '<div class="card"><label for="devSaving">Savings value worth going to multiple stores for ($)</label><input id="devSaving" data-f="devSaving" inputmode="decimal" autocomplete="off" value="' + esc(d.saving) + '"></div>';
@@ -912,6 +913,7 @@
       L.PLAN_CATS.forEach((c) => { plan.counts[c] = countOf(c); });
       const short = L.PLAN_CATS.filter((c) => (plan.counts[c] || 0) > db.recipes.filter((r) => r.category === c && L.plannable(r)).length);
       plan.slots = L.fillSlots(L.makeSlots(plan.counts, plan.slots, db.recipes), db.recipes);
+      plan.own = true;
       plan.accepted = false;
       delete plan.passed;
       keep('plan', plan);
@@ -1080,6 +1082,7 @@
         });
         L.PLAN_CATS.forEach((c) => { plan.counts[c] = a.counts[c] || 0; });
         plan.slots = L.fillSlots(slots, db.recipes);
+        plan.own = true;
         plan.accepted = false;
         delete plan.passed;
         smart.specials = {};
@@ -1401,6 +1404,7 @@
     open: (id) => { recipeId = id; viewServes = null; viewSlot = null; go('recipe'); },
     openMeal: (i) => { viewSlot = Number(i); recipeId = plan.slots[viewSlot].id; viewServes = null; go('recipe'); },
     planPeople: (d) => { plan.people = change(people(), d); keep('plan', plan); redraw(); },
+    planPeopleOwn: () => { delete plan.people; keep('plan', plan); redraw(); },
     mealPeople: (d, i) => { setMealServes(plan.slots[i], change(servesFor(plan.slots[i]), d)); redraw(); },
     recipePeople: (d) => {
       const n = change(shownServes(recipe(recipeId)), d);
@@ -1423,8 +1427,12 @@
     },
     newRecipe: () => {
       const option = (action, name, about) => '<button class="option" data-a="' + action + '">' + name + '<small>' + about + '</small></button>';
+      const found = (list) => (list && list.length ? '<small>' + list.length + ' waiting to check</small>' : '');
       choose('Add a recipe', option('fromWeb', 'Add a recipe from the web', B ? 'Paste a web address' : 'Paste or share a web address') +
-        option('ownRecipe', 'Add my own recipe', 'Speak or type it'));
+        option('ownRecipe', 'Add my own recipe', 'Speak or type it') +
+        '<button class="option" data-a="go" data-v="finder">Recipe wizard<small>Automated recipe finder</small>' + found(finder.found) + '</button>' +
+        '<button class="option" data-a="surprise">Surprise me<small>Instant recipe ideas</small>' + found(surprise.found) + '</button>' +
+        '<button class="option" data-a="leftovers">' + Art.drumstick + 'Leftovers<small>Recipes from what you have</small></button>');
     },
     fromWeb: () => { web.problem = ''; keepWeb(); go('web'); },
     askWeb: () => {
