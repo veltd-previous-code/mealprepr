@@ -219,8 +219,10 @@
   const MOST = 50;
   // A meal starts at the number its recipe is written for (menus made since 2.8 have plan.own); a number set for the whole
   // menu overrides that, and so does a number set on one meal. Menus made earlier keep using the household.
+  // "People to serve" on the Plan screen is a switch (plan.peopleOn). Menus saved by 2.8, which had only the number, count as on when it was set.
+  const peopleOn = () => (plan.peopleOn === undefined ? !!plan.people : plan.peopleOn === true);
   const people = () => plan.people || settings.household;
-  const servesFor = (slot) => slot.serves || plan.people || (plan.own && recipe(slot.id) && recipe(slot.id).serves) || settings.household;
+  const servesFor = (slot) => slot.serves || (plan.own && !peopleOn() ? (recipe(slot.id) && recipe(slot.id).serves) || settings.household : people());
   const change = (n, delta) => Math.max(1, Math.min(MOST, n + Number(delta)));
   const stepper = (n, action, what, index, least = 1, most = MOST) => {
     const button = (delta, sign, word) => '<button class="step" data-a="' + action + '" data-v="' + delta + '"' + (index === undefined ? '' : ' data-i="' + index + '"') +
@@ -275,7 +277,8 @@
         '<button class="step" data-a="less" data-v="' + c + '" aria-label="Fewer ' + c + '"' + (n ? '' : ' disabled') + '>−</button><div class="count lora" aria-live="polite">' + n + '</div>' +
         '<button class="step" data-a="more" data-v="' + c + '" aria-label="More ' + c + '"' + (n < mostOf(c) ? '' : ' disabled') + '>+</button></div>';
     }).join('');
-    return head('What’s on?', 'Choose how many of each: up to 10, or 20 snacks.') + '<div class="scroll">' + newMenuButton() + '<div class="card item"><div class="grow"><strong>People to serve</strong><p class="muted">' + (plan.people ? 'The same number for every meal. ' : 'Each meal starts at the number its recipe is written for. ') + 'You can change any meal later.</p>' + (plan.people ? '<button class="link" data-a="planPeopleOwn">Use each recipe’s number</button>' : '') + '</div>' + stepper(plan.people || settings.household, 'planPeople', 'people') + '</div>' + rows +
+    return head('What’s on?', 'Choose how many of each: up to 10, or 20 snacks.') + '<div class="scroll">' + newMenuButton() + '<div class="card item"><div class="grow"><strong>People to serve</strong><p class="muted">' + (peopleOn() ? 'Every meal is set to the number below.' : 'Each meal starts at the number its recipe is written for.') + ' You can change any meal later.</p></div><button class="small' + (peopleOn() ? ' primary' : '') + '" role="switch" aria-checked="' + peopleOn() + '" aria-label="Same number of people for every meal" data-a="planPeopleOn">' + (peopleOn() ? 'On' : 'Off') + '</button></div>' +
+      (peopleOn() ? '<div class="card item"><strong class="grow">Number of people</strong>' + stepper(people(), 'planPeople', 'people') + '</div>' : '') + rows +
       (B ? (db.backup.due ? '<button class="dashed" data-a="go" data-v="settings">Back up your recipes</button>' : '')
         : db.backup.folder ? '' : '<button class="dashed" data-a="go" data-v="settings">Set up recipe backup</button>') +
       '<p class="muted center">Cocktails live in Recipes and aren’t planned.</p></div>' +
@@ -971,7 +974,10 @@
       $('.scroll').scrollTop = choosing.scroll;
     },
     newMenu: () => ask('Start a new menu?', '<p class="muted">This clears your chosen meals and the whole shopping list, including items you added. Your recipes are kept.</p>', 'Start a new menu', () => {
+      const plan0 = plan; // the people setting is kept
       plan = { counts: {}, slots: [] };
+      if (plan0.peopleOn !== undefined) plan.peopleOn = plan0.peopleOn;
+      if (plan0.people) plan.people = plan0.people;
       smart = { asked: null, specials: {}, places: {}, notes: '' };
       keepSmart();
       shop = { made: false, slots: [], ticks: {}, extras: [] };
@@ -1404,7 +1410,7 @@
     open: (id) => { recipeId = id; viewServes = null; viewSlot = null; go('recipe'); },
     openMeal: (i) => { viewSlot = Number(i); recipeId = plan.slots[viewSlot].id; viewServes = null; go('recipe'); },
     planPeople: (d) => { plan.people = change(people(), d); keep('plan', plan); redraw(); },
-    planPeopleOwn: () => { delete plan.people; keep('plan', plan); redraw(); },
+    planPeopleOn: () => { plan.peopleOn = !peopleOn(); if (plan.peopleOn && !plan.people) plan.people = settings.household; keep('plan', plan); redraw(); },
     mealPeople: (d, i) => { setMealServes(plan.slots[i], change(servesFor(plan.slots[i]), d)); redraw(); },
     recipePeople: (d) => {
       const n = change(shownServes(recipe(recipeId)), d);
