@@ -32,7 +32,7 @@
   const keepSurprise = () => keep('surprise', surprise);
   let surpriseSheet = false; // the pop-up on screen is Surprise me's
   let leftovers; // what is left over, what was asked, and recipes waiting to be ticked
-  const noLeftovers = () => ({ open: false, text: '', max: 3, asked: null, found: null, none: false, unreadable: 0 });
+  const noLeftovers = () => ({ open: false, text: '', max: 3, asked: null, found: null, own: [], none: false, unreadable: 0 });
   const keepLeftovers = () => keep('leftovers', leftovers);
   let pricing = { asked: null, result: null }; // Claude Desktop prices for the shopping list (developer setting)
   const keepPricing = () => keep('pricing', pricing);
@@ -464,7 +464,7 @@
 
   const findButton = (action, name, about, found) => '<button class="option" ' + action + '>' + name + '<small>' + about + '</small>' +
     (found && found.length ? '<small>' + found.length + ' waiting to check</small>' : '') + '</button>';
-  const waiting = () => [finder.found, surprise.found, leftovers.found].reduce((t, f) => t + (f && f.length ? 1 : 0), 0);
+  const waiting = () => [finder.found, surprise.found, hasLeftovers() ? [1] : null].reduce((t, f) => t + (f && f.length ? 1 : 0), 0);
   screens.recipes = () => head('Recipes') +
     '<div class="scroll"><input data-f="search" placeholder="Search recipes" aria-label="Search recipes" value="' + esc(search) + '">' + chips(['All'].concat(L.CATS), filter, 'filter') + mainPicker() +
     (filter === 'Cocktails' ? '<p class="muted">Cocktails are never planned or added to shopping lists.</p>' : '') + '<div id="cards">' + cards() + '</div></div>' +
@@ -677,6 +677,7 @@
   };
 
   // ---------- Leftovers: say what is left over, send to Claude, paste the reply, tick recipes and save them ----------
+  const hasLeftovers = () => !!((leftovers.found && leftovers.found.length) || (leftovers.own && leftovers.own.some((o) => recipe(o.id))));
   function showLeftovers() {
     const card = leftoverSheet && $('#sheet .card');
     const y = card ? card.scrollTop : 0;
@@ -695,7 +696,8 @@
         '<label for="have">Your leftover ingredients</label><textarea id="have" data-f="have" maxlength="1000" placeholder="Cooked chicken, half a pumpkin, cream">' + esc(leftovers.text) + '</textarea>' +
         '<div><strong>Number of extra ingredients to buy</strong><p class="muted">Set the maximum number of extra ingredients needed for a recipe suggestion. Pantry staples aren’t counted.</p></div>' +
         '<div class="row amount">' + stepper(leftovers.max, 'leftoverMax', 'extra ingredients', undefined, 0, L.MOST_EXTRAS) + '</div>' + dietChoices() +
-        '<button class="primary big find" data-a="sendLeftovers"' + (leftovers.text.trim() ? '' : ' disabled') + '>Find me a recipe</button>';
+        '<button class="primary big find" data-a="sendLeftovers"' + (leftovers.text.trim() ? '' : ' disabled') + '>Find me a recipe</button>' +
+        '<button data-a="ownLeftovers"' + (leftovers.text.trim() ? '' : ' disabled') + '>Search my recipes only<small>No Claude needed</small></button>';
     }
     sheetCard(sheetHead('Leftovers') + body);
     $('#sheet').classList.add('top'); // keeps the typing box clear of the keyboard
@@ -722,12 +724,28 @@
       (f.clash ? '<p class="muted">You already have a recipe with this name, so a number is added.</p>' : '') + foundWords(f, true) + fullRecipe(f) +
       '<button class="small" data-a="showLeftover" data-v="' + i + '" aria-expanded="' + !!f.show + '" aria-label="' + (f.show ? 'Hide recipe' : 'See recipe') + ' ' + esc(f.name) + '">' + (f.show ? 'Hide recipe' : 'See recipe') + '</button></div>';
   }
+  // a recipe already saved that uses up the leftovers
+  function ownCard(o) {
+    const r = recipe(o.id);
+    if (!r) return '';
+    const names = o.extras || [];
+    const extras = names.length ? '<div class="extras"><h3>Extra ingredients to buy (' + names.length + ')</h3>' + names.map((name) => {
+      const lines = r.ingredients.filter((x) => L.itemKey(x.name) === L.itemKey(name));
+      return '<div class="line"><span>' + esc(lines.length ? lines[0].name : name) + '</span><span>' + esc(lines.map((x) => amount(r, x, r.serves)).join(' + ')) + '</span></div>';
+    }).join('') + '</div>' : '<div class="extras"><h3>No extra ingredients to buy</h3></div>';
+    return '<div class="card found"><div class="row"><strong class="grow">' + esc(r.name) + '</strong><small class="muted">' + esc(r.category) + '</small></div>' +
+      '<p class="muted">Uses: ' + esc((o.uses || []).join(', ')) + '</p>' + extras +
+      '<button class="small" data-a="open" data-v="' + esc(r.id) + '" aria-label="Open ' + esc(r.name) + '">Open recipe</button></div>';
+  }
   screens.leftovers = () => {
     const found = leftovers.found || [];
-    return '<div class="head"><div class="row between"><button class="link" data-a="leaveLeftovers">Close</button><button class="link strong" data-a="leftoversAgain">Start over</button></div><h1>Leftovers</h1><p class="muted">Tick the recipes you want to keep.</p></div><div class="scroll">' +
-      dietNote(leftovers.asked && leftovers.asked.diet) + '<p class="muted">Extras are worked out from the ingredient names, so check them against what you have.</p>' +
+    const own = (leftovers.own || []).filter((o) => recipe(o.id));
+    return '<div class="head"><div class="row between"><button class="link" data-a="leaveLeftovers">Close</button><button class="link strong" data-a="leftoversAgain">Start over</button></div><h1>Leftovers</h1><p class="muted">' + (found.length ? 'Tick the new recipes you want to keep.' : 'Your recipes that use up your leftovers.') + '</p></div><div class="scroll">' +
+      dietNote(leftovers.asked && leftovers.asked.diet) +
+      (own.length ? '<h2 class="group">From your recipes</h2>' + own.map(ownCard).join('') : '') +
+      (found.length ? '<h2 class="group">New ideas</h2><p class="muted">Extras are worked out from the ingredient names, so check them against what you have.</p>' : '') +
       (leftovers.unreadable ? '<p class="muted">Part of the reply could not be read.</p>' : '') + found.map(leftoverCard).join('') + '</div>' +
-      '<div class="foot"><button class="primary big" data-a="saveLeftovers"' + (found.some((f) => f.ticked) ? '' : ' disabled') + '>Save recipes</button></div>' + nav('recipes');
+      (found.length ? '<div class="foot"><button class="primary big" data-a="saveLeftovers"' + (found.some((f) => f.ticked) ? '' : ' disabled') + '>Save recipes</button></div>' : '') + nav('recipes');
   };
 
   const amount = (r, i, serves) => L.formatQty(L.scaleQty(i.qty, i.unit, r.serves, serves), i.unit) || 'to taste';
@@ -1340,7 +1358,7 @@
       });
     },
     leftovers: () => {
-      if (leftovers.found && leftovers.found.length) { go('leftovers'); return; }
+      if (hasLeftovers()) { go('leftovers'); return; }
       showLeftovers();
     },
     leftoverMax: (d) => { leftovers.max = Math.max(0, Math.min(L.MOST_EXTRAS, leftovers.max + Number(d))); leftovers.none = false; showLeftovers(); },
@@ -1348,6 +1366,7 @@
       if (!leftovers.asked) {
         if (!leftovers.text.trim()) { toast('Add some ingredients first.'); return; }
         leftovers.asked = { text: leftovers.text, max: leftovers.max, diet: dietNow() };
+        leftovers.own = L.ownLeftovers(db.recipes, leftovers.text, settings.staples, leftovers.max, leftovers.asked.diet);
         leftovers.none = false;
       }
       showLeftovers();
@@ -1355,13 +1374,29 @@
       A.shareToClaude(L.leftoversPrompt(a.text, a.max, settings.staples, settings.household, artNames(), a.diet));
     },
     leftoverChange: () => { leftovers.asked = null; showLeftovers(); },
+    ownLeftovers: () => {
+      if (!leftovers.text.trim()) { toast('Add some ingredients first.'); return; }
+      const asked = { text: leftovers.text, max: leftovers.max, diet: dietNow() };
+      const own = L.ownLeftovers(db.recipes, asked.text, settings.staples, asked.max, asked.diet);
+      if (!own.length) { toast('None of your recipes fit. Try more ingredients or more extras.'); return; }
+      Object.assign(leftovers, { asked, own, found: [], none: false, unreadable: 0 });
+      keepLeftovers();
+      go('leftovers');
+    },
     pasteLeftovers: () => paste((text) => {
       if (!leftovers.asked) return;
       try {
         const got = L.parseLeftovers(text);
+        if (!got.found.length && leftovers.own && leftovers.own.some((o) => recipe(o.id))) {
+          // no new ideas, but saved recipes fit
+          Object.assign(leftovers, { found: [], unreadable: 0, none: false });
+          keepLeftovers();
+          go('leftovers');
+          return;
+        }
         if (!got.found.length) {
           // nothing fits: back to the choices, with everything typed still there
-          Object.assign(leftovers, { asked: null, found: null, none: true });
+          Object.assign(leftovers, { asked: null, found: null, own: [], none: true });
           showLeftovers();
           return;
         }

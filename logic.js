@@ -1210,6 +1210,27 @@
     return nameFound(best, existing);
   }
 
+  // The recipes already saved that use up the leftovers: they use at least one, need no more than `limit` extras, and meet
+  // the dietary needs. Most leftovers used first, then fewest extras. Worked out from the ingredient names alone.
+  function ownLeftovers(recipes, have, staples, limit, diet) {
+    return recipes.map((r) => {
+      const extras = extrasNeeded(r, null, have, staples);
+      const skip = new Set(extras);
+      const seen = new Set();
+      const uses = [];
+      r.ingredients.forEach((i) => {
+        const key = itemKey(i.name);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        if (!WATER.test(key) && !isStaple(i.name, staples || []) && !skip.has(norm(i.name))) uses.push(i.name);
+      });
+      return { id: r.id, name: r.name, category: r.category, extras, uses, bad: dietProblems(r, diet) };
+    }).filter((x) => x.uses.length && x.extras.length <= limit && !x.bad)
+      .sort((a, b) => b.uses.length - a.uses.length || a.extras.length - b.extras.length || a.name.localeCompare(b.name))
+      .slice(0, MOST_OWN).map((x) => ({ id: x.id, name: x.name, category: x.category, extras: x.extras, uses: x.uses }));
+  }
+  const MOST_OWN = 8; // saved recipes shown
+
   // ---------- finding recipes by main ingredient ----------
   // Worked out from the names each time, so nothing extra is stored.
   const MAINS = [
@@ -1553,7 +1574,7 @@
     return { split, best, totals, splitTotal, gain, saving, sections, unpriced: unpriced.concat(missing), missingAt: missing.length ? best : '' };
   }
 
-  const api = { oneDrink, checkPrompt, parseCheck, compareCheck, plannable, webAddress, webPrompt, parseWeb, DIETS, cleanDiet, dietProblems, sourceParts, MAIN_NAMES: MAINS.map((m) => m[0]), mainsOf, ingredientCount, mealNames, leftoversPrompt, extrasNeeded, parseLeftovers, leftoverIdeas, MOST_LEFTOVERS, MOST_EXTRAS, finderPrompt, surprisePrompt, newIdeas, IDEAS, MOST_TYPES, parseFound, unanswered, nameFound, CATS, PLAN_CATS, AISLES, DEFAULT_STAPLES, norm, itemKey, groupKey, PRICE_STORES, DEV_DEFAULTS, cleanDev, pricingPrompt, parsePricing, planShopping, parseNeed, parseSize, fitPacks, pricingItems, priceKey, productText, money, valueGroups, valuePrompt, parseValueMenu, specialText, guessAisle, parseIngredient, formatIngredient, formatQty, scaleQty, buildPrompt, parseReply, isStaple, shoppingItems, toBuy, pdfGroups, nameKey, applyEdit, cleanShared, sameRecipe, freeName, planImport, replacements, nameClashes, badNames, shuffle, makeSlots, fillSlots, packColumns, candidates };
+  const api = { oneDrink, checkPrompt, parseCheck, compareCheck, plannable, webAddress, webPrompt, parseWeb, DIETS, cleanDiet, dietProblems, sourceParts, MAIN_NAMES: MAINS.map((m) => m[0]), mainsOf, ingredientCount, mealNames, leftoversPrompt, extrasNeeded, parseLeftovers, leftoverIdeas, ownLeftovers, MOST_OWN, MOST_LEFTOVERS, MOST_EXTRAS, finderPrompt, surprisePrompt, newIdeas, IDEAS, MOST_TYPES, parseFound, unanswered, nameFound, CATS, PLAN_CATS, AISLES, DEFAULT_STAPLES, norm, itemKey, groupKey, PRICE_STORES, DEV_DEFAULTS, cleanDev, pricingPrompt, parsePricing, planShopping, parseNeed, parseSize, fitPacks, pricingItems, priceKey, productText, money, valueGroups, valuePrompt, parseValueMenu, specialText, guessAisle, parseIngredient, formatIngredient, formatQty, scaleQty, buildPrompt, parseReply, isStaple, shoppingItems, toBuy, pdfGroups, nameKey, applyEdit, cleanShared, sameRecipe, freeName, planImport, replacements, nameClashes, badNames, shuffle, makeSlots, fillSlots, packColumns, candidates };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Logic = api;
 })(this);
