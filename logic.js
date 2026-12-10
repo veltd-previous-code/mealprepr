@@ -1548,7 +1548,9 @@
     const singleCost = (st) => buyable.reduce((t, it) => t + (cost(it, st) !== null ? cost(it, st) : cost(it, other(st)) || 0), 0);
     const totals = {};
     stores.forEach((st) => { totals[st] = Math.round(singleCost(st) * 100) / 100; });
-    const best = stores.slice().sort((x, y) => totals[x] - totals[y])[0];
+    // a store with no prices at all (its website was down, say) can't be the one to shop at
+    const sells = stores.filter((st) => buyable.some((it) => cost(it, st) !== null));
+    const best = (sells.length ? sells : stores).slice().sort((x, y) => totals[x] - totals[y])[0];
     let split = false;
     let splitTotal = totals[best];
     if (stores.length === 2) {
